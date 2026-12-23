@@ -26,6 +26,13 @@ authService:
   servicePort: 8081
   replicas: 1
 
+# --- Base de datos de clientes ---
+facturacionPostgres:
+  image: postgres:16
+  storage: 1Gi
+  db: clientes
+  user: clientes_user
+
 # --- Base de datos de facturación ---
 facturacionPostgres:
   image: postgres:16

@@ -19,27 +19,38 @@ services:
     image: postgres:16
     container_name: facturacion-db-local
     environment:
-      POSTGRES_DB: facturas
+      POSTGRES_DB: facturas_db
       POSTGRES_USER: fact_user
       POSTGRES_PASSWORD: ${FACTURACION_DB_PASSWORD}
     ports:
       - "5434:5432"
     volumes:
       - facturacion-data:/var/lib/postgresql/data
+  clientes-db:
+    image: postgres:16
+    container_name: clientes-db-local
+    environment:
+      POSTGRES_DB: clientes_db
+      POSTGRES_USER: clientes_user
+      POSTGRES_PASSWORD: ${CLIENTES_DB_PASSWORD}
+    ports:
+      - "5435:5432"
+    volumes:
+      - clientes-data:/var/lib/postgresql/data
 
   document-db:
     image: postgres:16
     container_name: document-db-local
     environment:
-      POSTGRES_DB: documentdb
+      POSTGRES_DB: document_db
       POSTGRES_USER: document_user
       POSTGRES_PASSWORD: ${DOCUMENT_DB_PASSWORD}
     ports:
-      - "5435:5432"
+      - "5436:5432"
     volumes:
       - document-data:/var/lib/postgresql/data
 
-   kafka:
+  kafka:
     image: apache/kafka:3.8.0
     container_name: kafka-local
     ports:
@@ -69,7 +80,9 @@ services:
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic clientes.eventos --partitions 3 --replication-factor 1
       "
 
-  volumes:
-    auth-data:
-    facturacion-data:
-    document-data:
+volumes:
+  auth-data:
+  clientes-data:
+  facturacion-data:
+  document-data:
+  kafka-data:

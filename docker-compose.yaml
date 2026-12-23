@@ -1,8 +1,46 @@
-# Bases de datos para desarrollo local (microservicios desde IntelliJ + ng serve)
-# Uso:  docker compose up -d
-# Las credenciales se leen del fichero .env que está junto a este archivo.
+# Infraestructura para desarrollo local
+# Microservicios Spring Boot desde IntelliJ + Angular desde ng serve
+#
+# Uso:
+#   docker compose up -d
+#
+# Las credenciales PostgreSQL se leen del fichero .env
+# Vault utiliza almacenamiento persistente mediante Raft.
 
 services:
+
+  # =====================================================
+  # HASHICORP VAULT
+  # =====================================================
+
+  vault:
+    image: hashicorp/vault:1.19
+    container_name: vault-local
+    restart: unless-stopped
+    cap_add:
+      - IPC_LOCK
+    ports:
+      - "8201:8200"
+    environment:
+      VAULT_ADDR: http://127.0.0.1:8200
+    entrypoint: ["vault"]
+    command:
+    - server
+    - -log-level=debug
+    - -config=/vault/config
+    volumes:
+    - vault-data:/vault/file
+    - ./vault/config:/vault/config
+    healthcheck:
+      test: ["CMD", "vault", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # =====================================================
+  # BASES DE DATOS
+  # =====================================================
+
   auth-db:
     image: postgres:16
     container_name: auth-db-local
@@ -19,7 +57,7 @@ services:
     image: postgres:16
     container_name: facturacion-db-local
     environment:
-      POSTGRES_DB: facturas
+      POSTGRES_DB: facturas_db
       POSTGRES_USER: fact_user
       POSTGRES_PASSWORD: ${FACTURACION_DB_PASSWORD}
     ports:
@@ -27,17 +65,33 @@ services:
     volumes:
       - facturacion-data:/var/lib/postgresql/data
 
+  clientes-db:
+    image: postgres:16
+    container_name: clientes-db-local
+    environment:
+      POSTGRES_DB: clientes_db
+      POSTGRES_USER: clientes_user
+      POSTGRES_PASSWORD: ${CLIENTES_DB_PASSWORD}
+    ports:
+      - "5435:5432"
+    volumes:
+      - clientes-data:/var/lib/postgresql/data
+
   document-db:
     image: postgres:16
     container_name: document-db-local
     environment:
-      POSTGRES_DB: documentdb
+      POSTGRES_DB: document_db
       POSTGRES_USER: document_user
       POSTGRES_PASSWORD: ${DOCUMENT_DB_PASSWORD}
     ports:
-      - "5435:5432"
+      - "5436:5432"
     volumes:
       - document-data:/var/lib/postgresql/data
+
+  # =====================================================
+  # KAFKA
+  # =====================================================
 
   kafka:
     image: apache/kafka:3.8.0
@@ -69,8 +123,14 @@ services:
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic clientes.eventos --partitions 3 --replication-factor 1
       "
 
+# =====================================================
+# VOLÚMENES PERSISTENTES
+# =====================================================
+
 volumes:
   auth-data:
+  clientes-data:
   facturacion-data:
   document-data:
   kafka-data:
+  vault-data:
